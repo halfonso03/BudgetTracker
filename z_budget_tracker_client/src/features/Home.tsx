@@ -1,15 +1,15 @@
-import InvoiceDropViewer from './Payments/InvoiceDropViewer';
+// import InvoiceDropViewer from './Payments/InvoiceDropViewer';
+import BurnRateTable from './Dashboard/BurnRateTable';
 
 // const RADIAN = Math.PI / 180;
 const Home = () => {
   return (
     <div>
       {/* <BarChartWithMultiXAxis></BarChartWithMultiXAxis> */}
-      {/* <BurnRateTable></BurnRateTable>
-      
-      */}
+      <BurnRateTable></BurnRateTable>
+
       {/* <FileUploader></FileUploader> */}
-      <InvoiceDropViewer></InvoiceDropViewer>
+      {/* <InvoiceDropViewer></InvoiceDropViewer> */}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+using API.Middleware;
 using Application.Core;
 using Application.Interfaces;
 using Application.services;
@@ -10,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+
 
 // 1. Add Controllers with Global Authorization Filter
 builder.Services.AddControllers(opt =>
@@ -27,10 +29,16 @@ builder.Services.AddControllers(opt =>
 // 2. Database Context configuration
 builder.Services.AddDbContext<AppDbContext>(opt =>
 {
-    opt.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")).EnableSensitiveDataLogging();
+    if (builder.Environment.IsProduction())
+    {
+        opt.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+    }
+    else
+    {
+        opt.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")).EnableSensitiveDataLogging();
+    }
 });
 
-// 3. Identity Setup
 // 3. Identity Setup
 builder.Services.AddIdentityApiEndpoints<ApplicationUser>(opt =>
 {
@@ -51,25 +59,15 @@ builder.Services.AddAuthentication(options =>
 });
 
 // 4. Fine-tune Application Cookies for React Integration
-
-
 //    options.Cookie.SecurePolicy = builder.Environment.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest; // Set to SameAsRequest if strict HTTP locally
-
-
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.HttpOnly = true;
-
-
     options.Cookie.SecurePolicy = builder.Environment.IsProduction() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always; // Set to SameAsRequest if strict HTTP locally
     options.Cookie.SameSite = builder.Environment.IsProduction() ? SameSiteMode.Lax : SameSiteMode.None; // Set to Lax if React and API share exact same domain/port
-
-
     // DEV settings
     // options.Cookie.SecurePolicy = CookieSecurePolicy.Always; // Set to SameAsRequest if strict HTTP locally
     // options.Cookie.SameSite = SameSiteMode.None; // Set to Lax if React and API share exact same domain/port
-
-
     options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
     options.SlidingExpiration = true;
     options.Events.OnRedirectToLogin = context =>
@@ -80,7 +78,6 @@ builder.Services.ConfigureApplicationCookie(options =>
        };
 });
 
-var t = 1;
 
 // 5. Cross-Origin Resource Sharing (CORS) Configuration
 builder.Services.AddCors(opt =>
@@ -96,21 +93,21 @@ builder.Services.AddCors(opt =>
 });
 
 // 6. Application Dependency Injections
-builder.Services.AddTransient<ICommentsService, CommentsService>();
-builder.Services.AddTransient<ICategoryService, CategoriesService>();
-builder.Services.AddTransient<IGrantService, GrantService>();
-builder.Services.AddTransient<IInitiativeService, InitiativesService>();
-builder.Services.AddTransient<IBudgetService, BudgetService>();
-builder.Services.AddTransient<IReproService, ReproService>();
-builder.Services.AddTransient<PaymentService, PaymentService>();
-builder.Services.AddTransient<IReportParameterValuesService, ReportParameterValuesService>();
-builder.Services.AddTransient<IReportService, ReportService>();
-builder.Services.AddTransient<PaymentService, PaymentService>();
-builder.Services.AddTransient<DashboardService, DashboardService>();
+builder.Services.AddScoped<ICommentsService, CommentsService>();
+builder.Services.AddScoped<ICategoryService, CategoriesService>();
+builder.Services.AddScoped<IGrantService, GrantService>();
+builder.Services.AddScoped<IInitiativeService, InitiativesService>();
+builder.Services.AddScoped<IBudgetService, BudgetService>();
+builder.Services.AddScoped<IReproService, ReproService>();
+builder.Services.AddScoped<PaymentService, PaymentService>();
+builder.Services.AddScoped<IReportParameterValuesService, ReportParameterValuesService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<PaymentService, PaymentService>();
+builder.Services.AddScoped<DashboardService, DashboardService>();
 
 builder.Services.AddAntiforgery();
 
-builder.Services.AddTransient<IReportRunnerService, ReportRunnerService>((provider) =>
+builder.Services.AddScoped<IReportRunnerService, ReportRunnerService>((provider) =>
 {
     return new ReportRunnerService(
         builder.Configuration.GetValue<string>("ReportServerUserName")!,
@@ -121,27 +118,27 @@ builder.Services.AddTransient<IReportRunnerService, ReportRunnerService>((provid
     );
 });
 
-builder.Services.AddTransient<PayeeService, PayeeService>();
+builder.Services.AddScoped<PayeeService, PayeeService>();
 
 builder.Services.AddAutoMapper((c) =>
 {
     c.AddProfile<MappingProfiles>();
 });
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 
 
 var app = builder.Build();
 
 // 7. Request Pipeline Routing Middleware
+app.UseExceptionHandler();
 app.UseCors("CorsPolicy");
 
 app.UseAntiforgery();
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.UseDefaultFiles();
 app.UseStaticFiles();
-
 app.MapControllers();
 
 // Maps Identity to /api/login, /api/register, and /api/manage/info

@@ -33,7 +33,7 @@ const InvoiceDropViewer = () => {
     // Adjust drop coordinates by where the user grabbed the image
     const dropX = e.clientX - pageRect.left - dragOffsetRef.current.x;
     const dropY = e.clientY - pageRect.top - dragOffsetRef.current.y;
-    
+
     const src =
       e.dataTransfer.getData('text/plain') ||
       e.dataTransfer.getData('text/uri-list');
@@ -83,73 +83,70 @@ const InvoiceDropViewer = () => {
     }
   };
 
-  const handleDropOnPdf = async (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
+//   const handleDropOnPdf = async (e: React.DragEvent<HTMLDivElement>) => {
+//     e.preventDefault();
+//     const src =
+//       e.dataTransfer.getData('text/plain') ||
+//       e.dataTransfer.getData('text/uri-list');
 
-    console.log(e.dataTransfer.files);
+//     if (!src) return;
+//     if (!invoiceFile) return;
 
-    const src =
-      e.dataTransfer.getData('text/plain') ||
-      e.dataTransfer.getData('text/uri-list');
+//     const response = await fetch(src);
+//     const contentType = response.headers.get('Content-Type') || '';
 
-    if (!src) return;
-    if (!invoiceFile) return;
+//     // const imageArrayBuffer = await response.arrayBuffer();
+//     // const imageFile = e.dataTransfer.files[0];
+//     // if (!imageFile || !imageFile.type.startsWith('image/')) return;
 
-    const response = await fetch(src);
-    const contentType = response.headers.get('Content-Type') || '';
-    // const imageArrayBuffer = await response.arrayBuffer();
+//     if (!pageContainerRef.current) return;
 
-    // const imageFile = e.dataTransfer.files[0];
-    // if (!imageFile || !imageFile.type.startsWith('image/')) return;
+//     try {
+//       const response = await fetch(src);
+//       const imageArrayBuffer = await response.arrayBuffer();
 
-    if (!pageContainerRef.current) return;
+//       // 1. Get drop position relative to the rendered PDF page
+//       const rect = pageContainerRef.current.getBoundingClientRect();
+//       const dropX = e.clientX - rect.left;
+//       const dropY = e.clientY - rect.top;
 
-    try {
-      const response = await fetch(src);
-      const imageArrayBuffer = await response.arrayBuffer();
+//       // 2. Load the PDF and the dropped image into pdf-lib
+//       const pdfDoc = await PDFDocument.load(pdfBytes as ArrayBuffer);
+//       const page = pdfDoc.getPage(0); // Target page index
 
-      // 1. Get drop position relative to the rendered PDF page
-      const rect = pageContainerRef.current.getBoundingClientRect();
-      const dropX = e.clientX - rect.left;
-      const dropY = e.clientY - rect.top;
+//       const isPng =
+//         contentType.includes('image/png') || src.toLowerCase().endsWith('.png');
+//       const { width: pdfWidth, height: pdfHeight } = page.getSize();
+//       const embeddedImg = isPng
+//         ? await pdfDoc.embedPng(imageArrayBuffer)
+//         : await pdfDoc.embedJpg(imageArrayBuffer);
 
-      // 2. Load the PDF and the dropped image into pdf-lib
-      const pdfDoc = await PDFDocument.load(pdfBytes as ArrayBuffer);
-      const page = pdfDoc.getPage(0); // Target page index
+//       // 4. Scale screen pixels to PDF points and flip the Y-axis
+//       const scaleX = pdfWidth / rect.width;
+//       const scaleY = pdfHeight / rect.height;
+//       const sigWidth = 120;
+//       const sigHeight = (embeddedImg.height / embeddedImg.width) * sigWidth;
 
-      const isPng =
-        contentType.includes('image/png') || src.toLowerCase().endsWith('.png');
-      const { width: pdfWidth, height: pdfHeight } = page.getSize();
-      const embeddedImg = isPng
-        ? await pdfDoc.embedPng(imageArrayBuffer)
-        : await pdfDoc.embedJpg(imageArrayBuffer);
+//       const pdfX = dropX * scaleX;
+//       const pdfY = pdfHeight - dropY * scaleY - sigHeight;
 
-      // 4. Scale screen pixels to PDF points and flip the Y-axis
-      const scaleX = pdfWidth / rect.width;
-      const scaleY = pdfHeight / rect.height;
-      const sigWidth = 120;
-      const sigHeight = (embeddedImg.height / embeddedImg.width) * sigWidth;
+//       page.drawImage(embeddedImg, {
+//         x: pdfX,
+//         y: pdfY,
+//         width: sigWidth,
+//         height: sigHeight,
+//       });
 
-      const pdfX = dropX * scaleX;
-      const pdfY = pdfHeight - dropY * scaleY - sigHeight;
+//       // 5. Save and update state with a clean ArrayBuffer slice
+//       const updatedPdfUint8 = await pdfDoc.save();
+//       const cleanBuffer = updatedPdfUint8.slice().buffer;
+//       setPdfBytes(cleanBuffer);
 
-      page.drawImage(embeddedImg, {
-        x: pdfX,
-        y: pdfY,
-        width: sigWidth,
-        height: sigHeight,
-      });
-
-      // 5. Save and update state with a clean ArrayBuffer slice
-      const updatedPdfUint8 = await pdfDoc.save();
-      const cleanBuffer = updatedPdfUint8.slice().buffer;
-      setPdfBytes(cleanBuffer);
-
-      // Ready to pass into libraries like pdf-lib (e.g., pdfDoc.embedPng(arrayBuffer))
-    } catch (err) {
-      console.error('Failed to convert image to ArrayBuffer:', err);
-    }
-  };
+//       // Ready to pass into libraries like pdf-lib (e.g., pdfDoc.embedPng(arrayBuffer))
+//     } catch (err) {
+//       console.error('Failed to convert image to ArrayBuffer:', err);
+//     }
+//   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
