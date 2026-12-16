@@ -468,48 +468,48 @@ namespace Application.services
             return result;
         }
 
-        public async Task<List<AccountCurrentAmountDto>> GetBalancesForCategory_OLD(int initiativeId, int grantId, int categoryId)
-        {
-            var accounts = _dbContext.Accounts.AsNoTracking().Where(x => x.CategoryId == categoryId).Select(x => x).ToList();
+        // public async Task<List<AccountCurrentAmountDto>> GetBalancesForCategory_OLD(int initiativeId, int grantId, int categoryId)
+        // {
+        //     var accounts = _dbContext.Accounts.AsNoTracking().Where(x => x.CategoryId == categoryId).Select(x => x).ToList();
 
-            var initiative = await _dbContext.Initiatives.FirstAsync(x => x.Id == initiativeId);
-            var grant = await _dbContext.Grants.FirstAsync(x => x.Id == grantId);
-            var category = await _dbContext.Categories.FirstAsync(x => x.Id == categoryId);
+        //     var initiative = await _dbContext.Initiatives.FirstAsync(x => x.Id == initiativeId);
+        //     var grant = await _dbContext.Grants.FirstAsync(x => x.Id == grantId);
+        //     var category = await _dbContext.Categories.FirstAsync(x => x.Id == categoryId);
 
 
-            var balances = await (from b in _dbContext.BudgetLineItems
-                                  join a in _dbContext.Accounts on b.AccountId equals a.Id
-                                  where b.InitiativeId == initiativeId &&
-                                      b.GrantId == grantId &&
-                                      b.AccountId == a.Id &&
-                                      a.CategoryId == categoryId &&
-                                      (b.ItemType == Globals.ITEM_TYPE_BUDGET || b.ItemType == Globals.ITEM_TYPE_REPRO)
-                                  group b by new { id = a.Id, name = a.Name } into catBal
-                                  orderby catBal.Key.name
-                                  select
-                                      AccountCurrentAmountDto.Create(initiativeId, grantId,
-                                           catBal.Key.id, catBal.Key.name, catBal.Sum(x => x.Amount))
-                            )
-                           .ToListAsync();
+        //     var balances = await (from b in _dbContext.BudgetLineItems
+        //                           join a in _dbContext.Accounts on b.AccountId equals a.Id
+        //                           where b.InitiativeId == initiativeId &&
+        //                               b.GrantId == grantId &&
+        //                               b.AccountId == a.Id &&
+        //                               a.CategoryId == categoryId &&
+        //                               (b.ItemType == Globals.ITEM_TYPE_BUDGET || b.ItemType == Globals.ITEM_TYPE_REPRO)
+        //                           group b by new { id = a.Id, name = a.Name } into catBal
+        //                           orderby catBal.Key.name
+        //                           select
+        //                               AccountCurrentAmountDto.Create(initiativeId, grantId,
+        //                                    catBal.Key.id, catBal.Key.name, catBal.Sum(x => x.Amount))
+        //                     )
+        //                    .ToListAsync();
 
-            balances = (from a in accounts
-                        join
-                        b in balances on a.Id equals b.AccountId into itemsGroup
-                        from subItems in itemsGroup.DefaultIfEmpty()
-                        orderby a.Name
-                        select AccountCurrentAmountDto.Create(initiativeId,
-                                    grantId,
-                                    a.Id,
-                                    a.Name,
-                                    subItems != null ? subItems.CurrentAmount : 0,
-                                    initiative.Name,
-                                    grant.Name,
-                                    category.Name)
-                        ).ToList();
+        //     balances = (from a in accounts
+        //                 join
+        //                 b in balances on a.Id equals b.AccountId into itemsGroup
+        //                 from subItems in itemsGroup.DefaultIfEmpty()
+        //                 orderby a.Name
+        //                 select AccountCurrentAmountDto.Create(initiativeId,
+        //                             grantId,
+        //                             a.Id,
+        //                             a.Name,
+        //                             subItems != null ? subItems.CurrentAmount : 0,
+        //                             initiative.Name,
+        //                             grant.Name,
+        //                             category.Name)
+        //                 ).ToList();
 
-            return balances;
+        //     return balances;
 
-        }
+        // }
 
         public async Task<Result<List<TransactionResponseDto>>> GetTransactionsForAccount(BudgetType budgetType, int initiativeId, int grantId, int accountId)
         {
